@@ -86,6 +86,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     try {
       const figure = JSON.parse(script.textContent);
+      // На узком экране уменьшаем число делений времени и оставляем место легенде.
+      if (wrapper.clientWidth < 500 && figure.layout.xaxis?.dtick === 1) {
+        figure.layout.xaxis.dtick = 2;
+        figure.layout.xaxis.tickangle = 0;
+        figure.layout.margin.t = Math.max(figure.layout.margin.t || 0, 62);
+      }
       Plotly.newPlot(target, figure.data, figure.layout, {
         responsive: true,
         displaylogo: false,

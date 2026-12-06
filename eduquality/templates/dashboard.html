@@ -14,7 +14,7 @@
   {% for key in ['admission_score','student_count','degree_share','practice_partners'] %}
     {% set item=snapshot.by_key[key] %}
     <div class="metric"><div class="metric-label">{{ item.label }}</div><div class="metric-value">{{ item.value|number(key) }} <small>{{ item.unit }}</small></div>
-    <div class="metric-foot">{% if item.delta is not none %}<span class="delta {{ 'positive' if item.delta >= 0 else 'negative' }}">{{ icon('up' if item.delta >= 0 else 'down') }} {{ '+' if item.delta > 0 else '' }}{{ item.delta|number(key) }}</span><span>к предыдущему году</span>{% else %}<span>Нет сопоставимого значения</span>{% endif %}</div></div>
+    <div class="metric-foot">{% if item.delta is not none %}{% if item.delta == 0 %}<span>Без изменений к предыдущему году</span>{% else %}<span class="delta {{ 'positive' if item.delta > 0 else 'negative' }}">{{ icon('up' if item.delta > 0 else 'down') }} {{ '+' if item.delta > 0 else '' }}{{ item.delta|number(key) }}</span><span>к предыдущему году</span>{% endif %}{% else %}<span>Нет сопоставимого значения</span>{% endif %}</div></div>
   {% endfor %}
 </div>
 <div class="dashboard-grid">

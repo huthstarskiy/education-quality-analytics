@@ -59,6 +59,7 @@ def main():
                 desktop.wait_for_url(url + "/")
                 desktop.locator(".js-plotly-plot").first.wait_for(timeout=20000)
                 desktop.screenshot(path=str(output / "dashboard.png"), full_page=True)
+                desktop.screenshot(path=str(output / "dashboard_viewport.png"))
                 for path, filename in (("/forecast", "forecast.png"), ("/compare", "comparison.png"), ("/models", "models.png"), ("/lab", "lab.png")):
                     desktop.goto(url + path, wait_until="networkidle")
                     desktop.screenshot(path=str(output / filename), full_page=True)

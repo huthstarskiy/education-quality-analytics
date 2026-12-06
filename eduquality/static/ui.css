@@ -240,6 +240,9 @@ details summary { cursor: pointer; color: var(--accent-dark); }
   .login-right { padding: 24px 18px 32px; }
   .button, select, input:not([type=checkbox]) { min-height: 40px; }
   .nav-link { min-height: 44px; }
+  .table-scroll table { min-width: 620px; }
+  .table-scroll .raw-table { min-width: 850px; }
+  .table-scroll td, .table-scroll th { overflow-wrap: normal; }
 }
 @media (max-width: 430px) {
   .metric { padding: 10px 9px; }

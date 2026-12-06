@@ -57,17 +57,21 @@ def trend_chart(history, metric):
 def forecast_chart(rows, threshold, max_items=20):
     values = sorted((row for row in rows if row["risk_score"] is not None), key=lambda row: row["risk_score"], reverse=True)[:max_items]
     values.reverse()
+    # Полные наименования остаются во всплывающей подсказке, короткие — на оси.
+    labels = [row["name"].split(" ·", 1)[0][:42] for row in values]
     figure = go.Figure(go.Bar(
         x=[row["risk_score"] * 100 for row in values],
-        y=[row["name"][:60] for row in values], orientation="h",
+        y=labels, orientation="h", customdata=[row["name"] for row in values],
         marker_color=[RISK if row["predicted_risk"] else SAFE for row in values],
-        text=[f"{row['risk_score'] * 100:.2f}%" for row in values], textposition="outside",
-        hovertemplate="%{y}<br>Оценка риска: %{x:.2f}%<extra></extra>",
+        text=[f"{row['risk_score'] * 100:.2f}%" for row in values], textposition="outside", cliponaxis=False,
+        hovertemplate="%{customdata}<br>Оценка риска: %{x:.2f}%<extra></extra>",
     ))
-    figure.add_vline(x=threshold * 100, line_dash="dash", line_color=INK,
-                     annotation_text=f"Порог {threshold * 100:.0f}%", annotation_position="top right")
-    configure_figure(figure, max(255, min(660, 45 * len(values) + 60)), "Расчетная оценка риска, %")
-    figure.update_layout(margin={"l": 135, "r": 55, "t": 20, "b": 40}, showlegend=False)
+    figure.add_vline(x=threshold * 100, line_dash="dash", line_color=INK)
+    figure.add_annotation(x=threshold*100, y=1.06, xref="x", yref="paper", text=f"Порог {threshold * 100:.0f}%",
+                          showarrow=False, xanchor="left", font={"size": 10, "color": INK})
+    configure_figure(figure, max(270, min(660, 45 * len(values) + 70)), "Оценка риска, %")
+    figure.update_layout(margin={"l": 118, "r": 38, "t": 33, "b": 42}, showlegend=False)
+    figure.update_yaxes(tickfont={"size": 11})
     figure.update_xaxes(range=[0, 110])
     return json_chart(figure)
 
