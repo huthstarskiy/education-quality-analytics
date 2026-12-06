@@ -21,6 +21,7 @@
       <div class="nav-section">Аналитика</div>
       {{ nav('ml.forecast','Прогнозирование','chart') }}
       {{ nav('ml.models','Модели','brain') }}
+      {{ nav('ml.evaluation','Проверка моделей','shield') }}
       {% if allowed('analyst') %}{{ nav('ml.lab','Лаборатория','flask') }}{% endif %}
       {{ nav('ml.datasets','Наборы данных','database') }}
       {{ nav('reports.catalog','Отчеты','report') }}

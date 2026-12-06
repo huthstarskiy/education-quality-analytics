@@ -98,6 +98,18 @@ def report_bundle(kind):
         rows = [[name, run["metrics"][key]["count"], *[run["metrics"][key][metric] for metric in METRIC_LABELS]] for key, name in (("train", "Обучающая"), ("validation", "Валидационная"), ("test", "Тестовая"))]
         return f"Результаты обучения: {run['model_name']}", columns, rows, f"Обучение до {run['train_until']} года, тестирование до {run['test_until']} года."
 
+    if kind == "evaluation":
+        from .ml_routes import evaluation_parameters
+        run_id = request.args.get("run")
+        if run_id:
+            owner = None if allowed("admin") else g.user["id"]
+            result = s["evaluation"].get(run_id, owner)
+        else:
+            result = s["evaluation"].calculate(*evaluation_parameters(request.args))
+        columns = ["Организация", "Целевой год", "Медиана", "Фактический балл", "Фактический класс", "Прогнозируемый класс", "Оценка риска, %"]
+        rows = [[row["org_id"], row["target_year"], row["peer_median"], row["future_score"], row["actual"], row["predicted"], row["risk_score"] * 100] for row in result["rows"]]
+        return f"Проверка модели: {result['model']['name']}", columns, rows, result["note"]
+
     raise ValueError("Неизвестный тип отчета")
 
 

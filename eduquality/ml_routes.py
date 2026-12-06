@@ -185,3 +185,44 @@ def download_dataset(dataset_id):
     row = services()["datasets"].get(dataset_id)
     path = services()["datasets"].path(row)
     return send_file(path, as_attachment=True, download_name=path.name)
+
+
+def evaluation_parameters(parameters):
+    model_id = model_identifier(parameters)
+    dataset_id = parameters.get("dataset", "experiment")
+    first_year = integer(parameters.get("first_year"), "Начальный год", 2024, 1900, 2100)
+    last_year = integer(parameters.get("last_year"), "Конечный год", 2025, 1900, 2100)
+    return model_id, dataset_id, first_year, last_year
+
+
+@ml.get("/evaluation")
+@requires()
+def evaluation():
+    s = services()
+    model_id, dataset_id, first_year, last_year = evaluation_parameters(request.args)
+    result = s["evaluation"].calculate(model_id, dataset_id, first_year, last_year)
+    errors = [row for row in result["rows"] if row["actual"] != row["predicted"]]
+    owner = None if allowed("admin") else g.user["id"]
+    return render_template("evaluation.html", result=result, models=s["models"].list(), datasets=s["datasets"].list(),
+                           metric_labels=METRIC_LABELS, chart=confusion_chart(result["metrics"]["matrix"]),
+                           errors=errors[:50], history=s["evaluation"].history(owner))
+
+
+@ml.post("/evaluation/save")
+@requires("analyst")
+def save_evaluation():
+    identifier = services()["evaluation"].save(*evaluation_parameters(request.form), g.user["id"])
+    flash("Результаты проверки сохранены", "success")
+    return redirect(url_for("ml.saved_evaluation", run_id=identifier))
+
+
+@ml.get("/evaluation/<run_id>")
+@requires()
+def saved_evaluation(run_id):
+    s = services()
+    owner = None if allowed("admin") else g.user["id"]
+    result = s["evaluation"].get(run_id, owner)
+    errors = [row for row in result["rows"] if row["actual"] != row["predicted"]]
+    return render_template("evaluation.html", result=result, models=s["models"].list(), datasets=s["datasets"].list(),
+                           metric_labels=METRIC_LABELS, chart=confusion_chart(result["metrics"]["matrix"]),
+                           errors=errors[:50], history=s["evaluation"].history(owner))
