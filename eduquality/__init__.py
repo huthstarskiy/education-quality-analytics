@@ -19,7 +19,7 @@ from .importer import initialize_experiment
 from .ml_routes import ml
 from .models import ModelService
 from .monitoring_routes import monitoring
-from .report_routes import reports
+from .report_routes import reports as reports_blueprint
 from .reports import ReportCatalog
 from .repository import MonitoringRepository
 from .settings import configure, read_settings
@@ -72,7 +72,7 @@ def create_app(overrides=None):
         "reports": ReportCatalog(experiment / "reports"),
     }
 
-    for blueprint in (auth, monitoring, ml, reports, support):
+    for blueprint in (auth, monitoring, ml, reports_blueprint, support):
         application.register_blueprint(blueprint)
     application.before_request(load_user_and_protect)
     application.jinja_env.globals.update(csrf_token=csrf_token, allowed=allowed, indicators=INDICATORS,
