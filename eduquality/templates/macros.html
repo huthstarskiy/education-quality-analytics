@@ -1,0 +1,47 @@
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro nav(endpoint, label, glyph) -%}
+<a href="{{ url_for(endpoint) }}" class="nav-link {{ 'active' if request.endpoint == endpoint else '' }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a>
+{%- endmacro %}
+
+{% macro chart_plot(value, label) -%}
+<div class="chart-wrap" aria-label="{{ label }}"><div class="plotly-target"></div><script type="application/json" class="chart-data">{{ value|tojson }}</script><noscript>Для интерактивного графика включите JavaScript. Фактические значения доступны в таблице.</noscript></div>
+{%- endmacro %}
+
+{% macro export_links(kind, params={}) -%}
+<div class="export-group" aria-label="Скачать отчет"><span>{{ icon('download') }} Экспорт</span>{% for format_name in ['xlsx','pdf','csv'] %}<a class="export-option" href="{{ url_for('reports.export', kind=kind, format_name=format_name, **params) }}" title="Скачать {{ format_name|upper }}">{{ format_name|upper }}</a>{% endfor %}</div>
+{%- endmacro %}
+
+{% macro year_select(years, year, any_year=false) -%}
+<label class="field compact"><span>Год мониторинга</span><select name="year">{% if any_year %}<option value="" {{ 'selected' if not year }}>Все годы</option>{% endif %}{% for item in years %}<option value="{{ item }}" {{ 'selected' if item == year }}>{{ item }}</option>{% endfor %}</select></label>
+{%- endmacro %}
+
+{% macro org_select(organizations, selected, any_org=false) -%}
+<label class="field compact"><span>Организация</span><select name="org">{% if any_org %}<option value="" {{ 'selected' if not selected }}>Все подразделения</option>{% endif %}{% for item in organizations %}<option value="{{ item.id }}" {{ 'selected' if selected == item.id }}>{{ item.short_name }}</option>{% endfor %}</select></label>
+{%- endmacro %}
+
+{% macro metric_select(selected) -%}
+<label class="field compact"><span>Показатель</span><select name="metric">{% for key in annual_fields %}<option value="{{ key }}" {{ 'selected' if key == selected }}>{{ indicators[key].label }}</option>{% endfor %}</select></label>
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro status(row) -%}
+{% if row.predicted_risk is none %}<span class="status neutral"><i></i> Нет прогноза</span>{% elif row.predicted_risk == 1 %}<span class="status risk"><i></i> Риск выявлен</span>{% else %}<span class="status good"><i></i> Риск не выявлен</span>{% endif %}
+{%- endmacro %}
+
+{% macro pagination(page) -%}
+<div class="pagination"><span>Записи {{ page.first }}–{{ page.last }} из {{ page.total }}</span><div>{% if page.number > 1 %}<a class="button icon-button" href="{{ page_url(page.number - 1) }}" aria-label="Предыдущая страница">{{ icon('previous') }}</a>{% endif %}<span>{{ page.number }} / {{ page.pages }}</span>{% if page.number < page.pages %}<a class="button icon-button" href="{{ page_url(page.number + 1) }}" aria-label="Следующая страница">{{ icon('next') }}</a>{% endif %}</div></div>
+{%- endmacro %}
+
+{% macro forecast_rows(rows) -%}
+<div class="table-scroll"><table><thead><tr><th>Организация</th><th class="num">Средний балл</th><th class="num">Медиана</th><th class="num">Оценка риска, %</th><th>Результат</th></tr></thead><tbody>
+{% for row in rows %}<tr><td class="name-cell">{{ row.name }}</td><td class="num">{{ row.admission_score|number }}</td><td class="num">{{ row.peer_median|number }}</td><td class="num">{{ (row.risk_score * 100)|number if row.risk_score is not none else '—' }}</td><td>{{ status(row) }}{% if row.reason %}<small class="reason">{{ row.reason }}</small>{% endif %}</td></tr>{% else %}<tr><td colspan="5" class="empty">Организации не найдены.</td></tr>{% endfor %}
+</tbody></table></div>
+{%- endmacro %}
+
+{% macro data_table(columns, rows) -%}
+<div class="table-scroll"><table class="report-table"><thead><tr>{% for column in columns %}<th>{{ column }}</th>{% endfor %}</tr></thead><tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value|report_value }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="{{ columns|length or 1 }}" class="empty">Нет записей по заданным условиям.</td></tr>{% endfor %}</tbody></table></div>
+{%- endmacro %}
