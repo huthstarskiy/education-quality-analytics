@@ -19,6 +19,8 @@ class Database:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute("PRAGMA busy_timeout = 30000")
+        # Встроенный lower в SQLite не учитывает регистр кириллицы.
+        connection.create_function("fold", 1, lambda value: str(value or "").casefold(), deterministic=True)
         return connection
 
     @contextmanager
