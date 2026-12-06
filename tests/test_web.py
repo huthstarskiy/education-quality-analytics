@@ -9,7 +9,7 @@ class WebTest(ApplicationTest):
     def test_pages_render(self):
         client = self.login("admin", "AdminDemo2026!")
         routes = ["/", "/branches", "/branch/1943", "/indicators", "/compare", "/directory",
-                  "/forecast", "/forecast/history", "/models", "/models/model1", "/lab", "/datasets",
+                  "/forecast", "/forecast/history", "/models", "/models/model1", "/lab", "/datasets", "/evaluation",
                   "/reports", "/profile", "/workspace", "/feedback", "/admin", "/help"]
         for path in routes:
             with self.subTest(path=path):
@@ -89,3 +89,12 @@ class WebTest(ApplicationTest):
         self.assertNotEqual(row["password_hash"], "Reviewer123!")
         self.assertEqual(client.post(f"/admin/users/{row['id']}/toggle", data={"csrf_token": self.token(client)}).status_code, 302)
         self.assertEqual(self.db.scalar("SELECT active FROM users WHERE id=?", (row["id"],)), 0)
+
+    def test_evaluation_saved_and_exported(self):
+        client = self.login()
+        response = client.post("/evaluation/save", data={"csrf_token": self.token(client), "model": "model1", "dataset": "experiment", "first_year": 2024, "last_year": 2025})
+        self.assertEqual(response.status_code, 302)
+        run = self.services["evaluation"].history()[0]
+        self.assertEqual(run["metrics"]["matrix"], [[801, 158], [238, 855]])
+        self.assertEqual(client.get(response.location).status_code, 200)
+        self.assertEqual(client.get(f"/export/evaluation/xlsx?run={run['id']}").status_code, 200)
