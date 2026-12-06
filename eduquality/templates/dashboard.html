@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon, year_select, org_select, metric_select, chart_plot, export_links, status with context %}
+{% block title %}Обзор · EduQuality Analytics{% endblock %}
+{% block breadcrumb %}Мониторинг / Обзор{% endblock %}
+{% block page_title %}Мониторинг качества образования{% endblock %}
+{% block subtitle %}<p>{{ snapshot.organization_name }} · {{ year }} год мониторинга</p>{% endblock %}
+{% block actions %}{{ export_links('overview', {'year':year,'org':org}) }}{% endblock %}
+{% block content %}
+<form class="filter-bar" method="get">
+  {{ org_select(organizations,org) }}{{ year_select(years,year) }}{{ metric_select(metric) }}
+  <button class="button primary">{{ icon('filter') }} Применить</button>
+</form>
+<div class="metric-strip">
+  {% for key in ['admission_score','student_count','degree_share','practice_partners'] %}
+    {% set item=snapshot.by_key[key] %}
+    <div class="metric"><div class="metric-label">{{ item.label }}</div><div class="metric-value">{{ item.value|number(key) }} <small>{{ item.unit }}</small></div>
+    <div class="metric-foot">{% if item.delta is not none %}<span class="delta {{ 'positive' if item.delta >= 0 else 'negative' }}">{{ icon('up' if item.delta >= 0 else 'down') }} {{ '+' if item.delta > 0 else '' }}{{ item.delta|number(key) }}</span><span>к предыдущему году</span>{% else %}<span>Нет сопоставимого значения</span>{% endif %}</div></div>
+  {% endfor %}
+</div>
+<div class="dashboard-grid">
+  <section class="surface trend-panel"><div class="panel-header"><div><h2>Динамика показателя</h2><p>{{ indicators[metric].label }} · {{ indicators[metric].unit }}</p></div><a class="text-link" href="{{ url_for('monitoring.comparison',year=year,org=org,metric=metric) }}">Сравнить {{ icon('next') }}</a></div>{{ chart_plot(chart,'Динамика показателя за годы мониторинга') }}</section>
+  <section class="surface risk-panel"><div class="panel-header"><div><h2>Риск на {{ forecast_summary.target_year }} год</h2><p>Модель: {{ model.name }}</p></div><a class="text-link" href="{{ url_for('ml.forecast',year=year) }}">Подробнее {{ icon('next') }}</a></div>
+    <div class="risk-overview"><strong>{{ forecast_summary.risk }} <small>из {{ forecast_summary.available }}</small></strong><div><span class="status risk"><i></i> Подразделения с выявленным риском</span><small>{{ forecast_summary.unavailable }} без пригодных данных</small></div></div>
+    {{ chart_plot(risk_chart,'Расчетные оценки риска подразделений') }}
+  </section>
+</div>
+<section class="surface"><div class="panel-header"><div><h2>Подразделения университета</h2><p>Фактические показатели за {{ year }} год и прогноз на {{ year+1 }} год</p></div><a class="text-link" href="{{ url_for('monitoring.branches',year=year) }}">Все подразделения {{ icon('next') }}</a></div><div class="table-scroll"><table><thead><tr><th>Организация</th><th class="num">Средний балл</th><th class="num">Студенты, чел.</th><th class="num">Медиана</th><th class="num">Оценка риска, %</th><th>Результат</th></tr></thead><tbody>
+{% for row in snapshot.branches %}<tr><td><a href="{{ url_for('monitoring.dashboard',org=row.id,year=year) }}" class="row-link">{{ row.short_name }}</a><small class="reason">{{ row.region }}</small></td><td class="num">{{ row.admission_score|number }}</td><td class="num">{{ row.student_count|number('student_count') }}</td><td class="num">{{ row.peer_median|number }}</td><td class="num">{{ (row.prediction.risk_score*100)|number if row.prediction and row.prediction.risk_score is not none else '—' }}</td><td>{% if row.prediction %}{{ status(row.prediction) }}{% endif %}</td></tr>{% else %}<tr><td colspan="6" class="empty">Данные не представлены.</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="surface"><div class="panel-header"><div><h2>Показатели выбранной организации</h2><p>Абсолютное изменение рассчитано относительно предыдущего года.</p></div>{{ export_links('overview',{'year':year,'org':org}) }}</div><div class="table-scroll"><table><thead><tr><th>Показатель</th><th>Единица</th><th class="num">{{ year-1 }}</th><th class="num">{{ year }}</th><th class="num">Изменение</th></tr></thead><tbody>{% for item in snapshot.metrics %}<tr><td>{{ item.label }}</td><td>{{ item.unit }}</td><td class="num">{{ item.previous|number(item.key) }}</td><td class="num">{{ item.value|number(item.key) }}</td><td class="num">{{ item.delta|number(item.key) }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

@@ -19,7 +19,7 @@
       {{ nav('monitoring.comparison','Сравнение вузов','chart') }}
       {{ nav('monitoring.directory','Справочник','search') }}
       <div class="nav-section">Аналитика</div>
-      {{ nav('ml.forecast','Прогнозирование','activity') if false else nav('ml.forecast','Прогнозирование','chart') }}
+      {{ nav('ml.forecast','Прогнозирование','chart') }}
       {{ nav('ml.models','Модели','brain') }}
       {% if allowed('analyst') %}{{ nav('ml.lab','Лаборатория','flask') }}{% endif %}
       {{ nav('ml.datasets','Наборы данных','database') }}
