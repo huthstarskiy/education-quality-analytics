@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% from 'macros.html' import icon with context %}
+{% block title %}Ошибка {{ code }} · EduQuality Analytics{% endblock %}
+{% block page_title %}Запрос не выполнен{% endblock %}
+{% block content %}<section class="surface error-page"><span class="error-code">{{ code }}</span><h2>{{ message }}</h2><a class="button primary" href="{{ url_for('monitoring.dashboard') }}">Вернуться к обзору</a><button type="button" class="button" data-back>Назад</button></section>{% endblock %}
+{% block public_content %}<div class="public-error"><h1>Ошибка {{ code }}</h1><p>{{ message }}</p><a class="button primary" href="{{ url_for('auth.login') }}">Войти в систему</a></div>{% endblock %}
