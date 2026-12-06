@@ -1,9 +1,11 @@
 """Сборка веб-приложения мониторинга образовательной деятельности."""
 
 from functools import lru_cache
+import math
+import re
 from pathlib import Path
 
-from flask import Flask, Response, render_template, request
+from flask import Flask, Response, render_template, request, url_for
 from plotly.offline import get_plotlyjs
 from werkzeug.exceptions import HTTPException
 
@@ -29,6 +31,22 @@ from .training import TrainingService
 def plotly_script():
     # Библиотека предоставляется локально, поэтому браузеру не нужен CDN.
     return get_plotlyjs()
+
+
+def page_url(number):
+    values = request.args.to_dict()
+    values["page"] = number
+    return url_for(request.endpoint, **(request.view_args or {}), **values)
+
+
+def report_value(value):
+    if value is None or value == "":
+        return "—"
+    if isinstance(value, float):
+        return f"{value:.4f}".rstrip("0").rstrip(".") if math.isfinite(value) else "—"
+    if isinstance(value, str) and re.fullmatch(r"-?\d+\.\d+", value):
+        return f"{float(value):.4f}".rstrip("0").rstrip(".")
+    return value
 
 
 def create_app(overrides=None):
@@ -58,8 +76,9 @@ def create_app(overrides=None):
         application.register_blueprint(blueprint)
     application.before_request(load_user_and_protect)
     application.jinja_env.globals.update(csrf_token=csrf_token, allowed=allowed, indicators=INDICATORS,
-                                        annual_fields=ANNUAL_FIELDS, roles=ROLES)
+                                        annual_fields=ANNUAL_FIELDS, roles=ROLES, page_url=page_url)
     application.jinja_env.filters["number"] = format_value
+    application.jinja_env.filters["report_value"] = report_value
 
     @application.context_processor
     def common_context():
