@@ -14,6 +14,7 @@ from .auth import allowed, auth, csrf_token, initialize_accounts, load_user_and_
 from .constants import ANNUAL_FIELDS, INDICATORS, ROLES, format_value
 from .datasets import DatasetService
 from .db import Database
+from .evaluation import EvaluationService
 from .forecast import ForecastService
 from .importer import initialize_experiment
 from .ml_routes import ml
@@ -68,6 +69,7 @@ def create_app(overrides=None):
         "repo": repository, "settings": settings, "analytics": Analytics(repository),
         "datasets": dataset_service, "models": model_service,
         "training": TrainingService(database, dataset_service, model_service),
+        "evaluation": EvaluationService(database, dataset_service, model_service, settings),
         "forecast": ForecastService(repository, model_service),
         "reports": ReportCatalog(experiment / "reports"),
     }

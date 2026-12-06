@@ -65,6 +65,18 @@ CREATE TABLE IF NOT EXISTS forecast_results (
     peer_median REAL, risk_score REAL, predicted_risk INTEGER, reason TEXT,
     PRIMARY KEY (run_id, org_id)
 );
+CREATE TABLE IF NOT EXISTS evaluation_runs (
+    id TEXT PRIMARY KEY, model_id TEXT NOT NULL REFERENCES trained_models(id),
+    dataset_id TEXT NOT NULL REFERENCES datasets(id), first_year INTEGER NOT NULL,
+    last_year INTEGER NOT NULL, metrics_json TEXT NOT NULL, created_at TEXT NOT NULL,
+    owner_id INTEGER REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS evaluation_outcomes (
+    run_id TEXT NOT NULL REFERENCES evaluation_runs(id) ON DELETE CASCADE,
+    org_id INTEGER NOT NULL, target_year INTEGER NOT NULL, peer_median REAL NOT NULL,
+    future_score REAL NOT NULL, actual INTEGER NOT NULL, predicted INTEGER NOT NULL,
+    risk_score REAL NOT NULL, PRIMARY KEY (run_id, org_id, target_year)
+);
 CREATE TABLE IF NOT EXISTS feedback (
     id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id), subject TEXT NOT NULL,
     message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', reply TEXT,
