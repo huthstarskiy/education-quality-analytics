@@ -36,10 +36,16 @@ def main():
     with tempfile.TemporaryDirectory() as instance:
         env = os.environ.copy()
         env.update(EDUQUALITY_INSTANCE=instance, EDUQUALITY_DEMO="1", EDUQUALITY_HTTPS="0")
-        process = subprocess.Popen([str(Path(args.python).resolve()), str(root / "main.py"), "--port", "8089"],
+        # Не раскрываем ссылку на интерпретатор: она указывает на виртуальное окружение.
+        process = subprocess.Popen([str(Path(args.python).absolute()), str(root / "main.py"), "--port", "8089"],
                                    cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         try:
-            wait_for_server(url)
+            try:
+                wait_for_server(url)
+            except RuntimeError:
+                if process.poll() is not None and process.stderr:
+                    print(process.stderr.read().decode(errors="replace"))
+                raise
             with sync_playwright() as runtime:
                 browser = runtime.chromium.launch(executable_path=args.chromium, headless=True,
                                                   args=["--no-sandbox", "--no-proxy-server"])
